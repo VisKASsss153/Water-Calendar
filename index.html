@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Календарь воды">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="theme-color" content="#4A90E2">
+    <meta name="description" content="Отслеживайте график подачи воды в вашем городе">
+    
+    <!-- Иконки для iOS -->
+    <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%234A90E2'/><text x='90' y='120' text-anchor='middle' font-size='110'>💧</text></svg>">
+    <link rel="apple-touch-startup-image" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1170 2532'><rect width='1170' height='2532' fill='%234A90E2'/><text x='585' y='1300' text-anchor='middle' font-size='200'>💧</text><text x='585' y='1500' text-anchor='middle' font-size='60' fill='white'>Календарь воды</text></svg>">
+    
+    <!-- Иконки для PWA -->
+    <link rel="icon" sizes="192x192" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%234A90E2'/><text x='96' y='130' text-anchor='middle' font-size='120'>💧</text></svg>">
+    <link rel="icon" sizes="512x512" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%234A90E2'/><text x='256' y='350' text-anchor='middle' font-size='320'>💧</text></svg>">
+    
+    <!-- Манифест PWA -->
+    <link rel="manifest" href="data:application/json,{
+        'name': 'Календарь воды',
+        'short_name': 'Вода',
+        'description': 'График подачи воды',
+        'display': 'standalone',
+        'orientation': 'portrait',
+        'background_color': '#4A90E2',
+        'theme_color': '#4A90E2',
+        'icons': [{
+            'src': 'data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 192 192%27><rect width=%27192%27 height=%27192%27 rx=%2740%27 fill=%27%234A90E2%27/><text x=%2796%27 y=%27130%27 text-anchor=%27middle%27 font-size=%27120%27>💧</text></svg>',
+            'sizes': '192x192',
+            'type': 'image/svg+xml'
+        }]
+    }">
+    
+    <title>Календарь воды</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        :root {
+            --sat: env(safe-area-inset-top);
+            --sar: env(safe-area-inset-right);
+            --sab: env(safe-area-inset-bottom);
+            --sal: env(safe-area-inset-left);
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+            background: #f0f2f5;
+            color: #333;
+            transition: background 0.3s, color 0.3s;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-overflow-scrolling: touch;
+            padding-top: var(--sat);
+            padding-bottom: calc(20px + var(--sab));
+            padding-left: var(--sal);
+            padding-right: var(--sar);
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #4A90E2 0%, #357ABD 100%);
+            color: white;
+            padding: calc(12px + var(--sat)) 20px 12px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        .menu-button {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            font-size: 22px;
+            cursor: pointer;
+            padding: 10px 12px;
+            border-radius: 12px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        .menu-button:active {
+            background: rgba(255,255,255,0.4);
+            transform: scale(0.95);
+        }
+        
+        .header-title {
+            font-size: 20px;
+            font-weight: 600;
+            flex: 1;
+            text-align: center;
+            margin: 0 15px;
+            letter-spacing: -0.3px;
+        }
+        
+        .theme-button {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 10px 12px;
+            border-radius: 12px;
+            transition: all 0.3s;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        .theme-button:active {
+            background: rgba(255,255,255,0.4);
+            transform: scale(0.95);
+        }
+        
+        .city-swiper-wrapper {
+            overflow: hidden;
+            position: relative;
+            touch-action: pan-y;
+            margin: 12px 12px 0 12px;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            background: white;
+        }
+        
+        .city-swiper-track {
+            display: flex;
+            transition: transform 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+            will-change: transform;
+        }
+        
+        .city-swiper-slide {
+            min-width: 100%;
+            flex-shrink: 0;
+            padding: 20px 15px;
+            text-align: center;
+        }
+        
+        .city-name {
+            font-size: 26px;
+            font-weight: bold;
+            color: #4A90E2;
+            margin-bottom: 8px;
+        }
+        
+        .city-schedule {
+            font-size: 15px;
+            color: #666;
+            line-height: 1.4;
+        }
+        
+        .days-until-water {
+            display: inline-block;
+            background: linear-gradient(135deg, #4A90E2, #357ABD);
+            color: white;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 16px;
+            margin-top: 8px;
+            animation: pulse-water 2s infinite;
+        }
+        
+        @keyframes pulse-water {
+            0% { box-shadow: 0 0 0 0 rgba(74, 144, 226, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(74, 144, 226, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(74, 144, 226, 0); }
+        }
+        
+        .city-swipe-hint {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 0 2px 0;
+        }
+        
+        .city-swipe-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ccc;
+            transition: all 0.3s;
+        }
+        
+        .city-swipe-dot.active {
+            background: #4A90E2;
+            width: 24px;
+            border-radius: 4px;
+        }
+        
+        .carousel-wrapper {
+            overflow: hidden;
+            position: relative;
+            touch-action: pan-y;
+            margin: 0 12px;
+            border-radius: 16px;
+        }
+        
+        .carousel-track {
+            display: flex;
+            transition: transform 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+            will-change: transform;
+            position: relative;
+            min-height: 500px;
+        }
+        
+        .carousel-slide {
+            min-width: 100%;
+            flex-shrink: 0;
+            padding: 0 4px;
+        }
+        
+        .calendar-container {
+            padding: 0;
+        }
+        
+        .month-header {
+            text-align: center;
+            font-size: 19px;
+            font-weight: bold;
+            color: #4A90E2;
+            margin: 20px 0 12px 0;
+            padding: 16px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            text-transform: capitalize;
+        }
+        
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            margin-bottom: 4px;
+            padding: 0 8px;
+        }
+        
+        .weekday {
+            text-align: center;
+            padding: 12px 4px;
+            font-weight: 600;
+            font-size: 13px;
+            color: #666;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            background: white;
+            padding: 10px;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 4px;
+        }
+        
+        .day-cell {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+            position: relative;
+            background: white;
+            border: 1.5px solid #e8e8e8;
+            color: #333;
+        }
+        
+        .day-cell:active {
+            transform: scale(0.92);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+        }
+        
+        .day-cell.empty {
+            background: transparent;
+            border: none;
+            cursor: default;
+        }
+        
+        .day-cell.empty:active {
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .day-cell.water {
+            background: linear-gradient(135deg, #87CEEB 0%, #5BA3D9 100%);
+            color: white;
+            font-weight: bold;
+            border: 2px solid #4A90E2;
+            box-shadow: 0 4px 12px rgba(74, 144, 226, 0.3);
+        }
+        
+        .day-cell.no-water {
+            background: white;
+            color: #999;
+            border: 1.5px solid #e0e0e0;
+        }
+        
+        .day-cell.today {
+            border: 2.5px solid #FF9800 !important;
+            box-shadow: 0 0 20px rgba(255, 152, 0, 0.3);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 152, 0, 0.4); }
+            70% { box-shadow: 0 0 0 12px rgba(255, 152, 0, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 152, 0, 0); }
+        }
+        
+        .day-number {
+            font-size: 17px;
+            font-weight: bold;
+            line-height: 1;
+        }
+        
+        .water .day-number {
+            color: white;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        
+        .water-icon {
+            font-size: 13px;
+            margin-top: 2px;
+            line-height: 1;
+        }
+        
+        .page-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            padding: 16px 0 8px 0;
+        }
+        
+        .page-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ccc;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .page-dot.active {
+            background: #4A90E2;
+            width: 28px;
+            border-radius: 5px;
+        }
+        
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -300px;
+            width: 300px;
+            height: 100%;
+            height: -webkit-fill-available;
+            background: white;
+            z-index: 2000;
+            transition: left 0.35s cubic-bezier(0.25, 0.1, 0.25, 1);
+            box-shadow: 4px 0 30px rgba(0,0,0,0.3);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-top: var(--sat);
+        }
+        
+        .sidebar.open {
+            left: 0;
+        }
+        
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            height: -webkit-fill-available;
+            background: rgba(0,0,0,0.5);
+            z-index: 1999;
+            display: none;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        
+        .sidebar-overlay.show {
+            display: block;
+        }
+        
+        .sidebar-header {
+            background: linear-gradient(135deg, #4A90E2 0%, #357ABD 100%);
+            color: white;
+            padding: calc(20px + var(--sat)) 20px 20px 20px;
+            font-size: 22px;
+            font-weight: bold;
+        }
+        
+        .city-list {
+            padding: 8px;
+        }
+        
+        .city-list-item {
+            padding: 16px 15px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 12px;
+            margin-bottom: 2px;
+        }
+        
+        .city-list-item:active {
+            background: #f0f7ff;
+            transform: scale(0.98);
+        }
+        
+        .city-list-item.active {
+            background: #e6f2ff;
+            border-left: 4px solid #4A90E2;
+            border-radius: 0 12px 12px 0;
+        }
+        
+        .city-list-name {
+            font-weight: 600;
+            color: #333;
+            font-size: 17px;
+        }
+        
+        .city-list-schedule {
+            font-size: 13px;
+            color: #666;
+            margin-top: 2px;
+        }
+        
+        .sidebar-actions {
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-bottom: calc(20px + var(--sab));
+        }
+        
+        .sidebar-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 14px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .sidebar-btn:active {
+            transform: scale(0.97);
+        }
+        
+        .sidebar-btn-add {
+            background: linear-gradient(135deg, #4A90E2 0%, #357ABD 100%);
+            color: white;
+        }
+        
+        .sidebar-btn-edit {
+            background: white;
+            color: #4A90E2;
+            border: 2px solid #4A90E2;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            height: -webkit-fill-available;
+            background: rgba(0,0,0,0.5);
+            z-index: 3000;
+            justify-content: center;
+            align-items: flex-end;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        
+        .modal.show {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 30px 20px;
+            border-radius: 24px 24px 0 0;
+            width: 100%;
+            max-width: 500px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.3);
+            animation: slideUp 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+            padding-bottom: calc(30px + var(--sab));
+        }
+        
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+            }
+            to {
+                transform: translateY(0);
+            }
+        }
+        
+        .modal-content h3 {
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 22px;
+            font-weight: 700;
+            text-align: center;
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: #666;
+            font-size: 15px;
+            font-weight: 600;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 14px;
+            font-size: 17px;
+            transition: all 0.3s;
+            background: #f8f9fa;
+            color: #333;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #4A90E2;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(74, 144, 226, 0.1);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 24px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 14px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn:active {
+            transform: scale(0.96);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #4A90E2 0%, #357ABD 100%);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #666;
+        }
+        
+        .btn-danger {
+            background: #ff4444;
+            color: white;
+            width: 100%;
+            margin-top: 16px;
+            border-radius: 14px;
+            padding: 14px;
+            font-size: 17px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-danger:active {
+            background: #ff2222;
+            transform: scale(0.96);
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: calc(30px + var(--sab));
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 25px;
+            z-index: 4000;
+            font-size: 15px;
+            font-weight: 500;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            animation: toastIn 0.3s ease, toastOut 0.3s ease 2.7s forwards;
+            white-space: nowrap;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        
+        @keyframes toastIn {
+            from {
+                transform: translateX(-50%) translateY(40px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(-50%) translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes toastOut {
+            from { opacity: 1; }
+            to { opacity: 0; transform: translateX(-50%) translateY(20px); }
+        }
+        
+        /* Тёмная тема */
+        body.dark {
+            background: #000;
+            color: #eee;
+        }
+        
+        body.dark .city-swiper-wrapper {
+            background: #1c1c1e;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+        }
+        
+        body.dark .city-name {
+            color: #6db3f2;
+        }
+        
+        body.dark .city-schedule {
+            color: #aaa;
+        }
+        
+        body.dark .city-swipe-dot {
+            background: #3a3a3c;
+        }
+        
+        body.dark .city-swipe-dot.active {
+            background: #4A90E2;
+        }
+        
+        body.dark .month-header {
+            background: #1c1c1e;
+            color: #6db3f2;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+        }
+        
+        body.dark .calendar-grid {
+            background: #1c1c1e;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+        }
+        
+        body.dark .weekday {
+            background: #2c2c2e;
+            color: #aaa;
+        }
+        
+        body.dark .day-cell {
+            background: #1c1c1e;
+            border-color: #3a3a3c;
+            color: #666;
+        }
+        
+        body.dark .day-cell.water {
+            background: linear-gradient(135deg, #4da6ff 0%, #0066cc 100%) !important;
+            border-color: #66b3ff !important;
+            color: white !important;
+            box-shadow: 0 4px 12px rgba(77, 166, 255, 0.4);
+        }
+        
+        body.dark .day-cell.no-water {
+            background: #1c1c1e;
+            border-color: #3a3a3c;
+        }
+        
+        body.dark .sidebar {
+            background: #1c1c1e;
+        }
+        
+        body.dark .sidebar-header {
+            background: linear-gradient(135deg, #2a6496 0%, #1a4a76 100%);
+        }
+        
+        body.dark .city-list-item {
+            border-bottom-color: #3a3a3c;
+        }
+        
+        body.dark .city-list-item:active {
+            background: #2c2c2e;
+        }
+        
+        body.dark .city-list-item.active {
+            background: #2c2c2e;
+        }
+        
+        body.dark .city-list-name {
+            color: #eee;
+        }
+        
+        body.dark .city-list-schedule {
+            color: #aaa;
+        }
+        
+        body.dark .sidebar-btn-edit {
+            background: #1c1c1e;
+            color: #4A90E2;
+            border-color: #4A90E2;
+        }
+        
+        body.dark .modal-content {
+            background: #1c1c1e;
+            color: #eee;
+        }
+        
+        body.dark .modal-content h3 {
+            color: #eee;
+        }
+        
+        body.dark .form-group input {
+            background: #2c2c2e;
+            color: #eee;
+            border-color: #3a3a3c;
+        }
+        
+        body.dark .form-group input:focus {
+            border-color: #4A90E2;
+            background: #1c1c1e;
+        }
+        
+        body.dark .form-group label {
+            color: #aaa;
+        }
+        
+        body.dark .btn-secondary {
+            background: #2c2c2e;
+            color: #aaa;
+        }
+        
+        body.dark .btn-secondary:active {
+            background: #3a3a3c;
+        }
+        
+        body.dark .page-dot {
+            background: #3a3a3c;
+        }
+        
+        body.dark .page-dot.active {
+            background: #4A90E2;
+        }
+        
+        body.dark .toast {
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+        
+        /* Режим без подключения к сети (PWA) */
+        @media (display-mode: standalone) {
+            .header {
+                padding-top: calc(12px + env(safe-area-inset-top));
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Регистрация Service Worker для офлайн-режима -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                // Создаём минимальный service worker для кэширования
+                const swCode = `
+                    const CACHE_NAME = 'water-calendar-v1';
+                    const urlsToCache = [
+                        '/',
+                        'index.html'
+                    ];
+                    
+                    self.addEventListener('install', event => {
+                        event.waitUntil(
+                            caches.open(CACHE_NAME)
+                                .then(cache => cache.addAll(urlsToCache))
+                        );
+                    });
+                    
+                    self.addEventListener('fetch', event => {
+                        event.respondWith(
+                            caches.match(event.request)
+                                .then(response => response || fetch(event.request))
+                        );
+                    });
+                `;
+                
+                const blob = new Blob([swCode], { type: 'application/javascript' });
+                const swUrl = URL.createObjectURL(blob);
+                
+                navigator.serviceWorker.register(swUrl)
+                    .then(() => console.log('Service Worker зарегистрирован'))
+                    .catch(err => console.log('Service Worker не поддерживается:', err));
+            });
+        }
+    </script>
+
+    <div class="header">
+        <button class="menu-button" onclick="toggleSidebar()">☰</button>
+        <div class="header-title">Календарь воды</div>
+        <button class="theme-button" onclick="toggleTheme()">🌓</button>
+    </div>
+    
+    <!-- Блок с поддержкой свайпа -->
+    <div class="city-swiper-wrapper" id="citySwiperWrapper">
+        <div class="city-swiper-track" id="citySwiperTrack"></div>
+    </div>
+    <div class="city-swipe-hint" id="citySwipeHint"></div>
+    
+    <div class="carousel-wrapper" id="carouselWrapper">
+        <div class="carousel-track" id="carouselTrack"></div>
+    </div>
+    
+    <div class="page-indicator" id="pageIndicator"></div>
+    
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">🏙 Список городов</div>
+        <div class="city-list" id="cityList"></div>
+        <div class="sidebar-actions">
+            <button class="sidebar-btn sidebar-btn-add" onclick="showAddModal()">
+                + Добавить город
+            </button>
+            <button class="sidebar-btn sidebar-btn-edit" onclick="editCurrentCity()">
+                ✎ Редактировать текущий
+            </button>
+        </div>
+    </div>
+    
+    <div class="modal" id="addModal">
+        <div class="modal-content">
+            <h3 id="modalTitle">Добавить город</h3>
+            <div class="form-group">
+                <label>🏙 Название города</label>
+                <input type="text" id="cityNameInput" placeholder="Например: Москва" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label>🔄 Периодичность (раз в сколько дней)</label>
+                <input type="number" id="intervalInput" placeholder="Например: 7" min="1" max="365" inputmode="numeric">
+            </div>
+            <div class="form-group">
+                <label>📅 День, когда шла вода</label>
+                <input type="date" id="lastDateInput">
+            </div>
+            <div class="button-group">
+                <button class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+                <button class="btn btn-primary" id="saveButton" onclick="saveCity()">Сохранить</button>
+            </div>
+            <button class="btn btn-danger" id="deleteInEditButton" onclick="deleteFromEdit()" style="display: none;">
+                🗑 Удалить этот город
+            </button>
+        </div>
+    </div>
+    
+    <div class="modal" id="deleteModal">
+        <div class="modal-content">
+            <h3>🗑 Удалить город?</h3>
+            <p style="margin-bottom: 20px; text-align: center; font-size: 16px;">Вы уверены, что хотите удалить график для города <strong id="deleteCityName"></strong>?</p>
+            <p style="margin-bottom: 20px; color: #ff4444; font-size: 14px; text-align: center;">⚠ Это действие нельзя отменить!</p>
+            <div class="button-group">
+                <button class="btn btn-secondary" onclick="closeDeleteModal()">Отмена</button>
+                <button class="btn btn-danger" onclick="confirmDelete()">Удалить</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let cities = JSON.parse(localStorage.getItem('waterCalendarCities') || '[]');
+        let currentCityIndex = 0;
+        let editingIndex = -1;
+        let isDarkTheme = localStorage.getItem('darkTheme') === 'true';
+        let cityToDelete = -1;
+        let countdownInterval = null;
+        
+        // Переменные для свайпа календаря
+        let touchStartX = 0;
+        let touchCurrentX = 0;
+        let touchStartY = 0;
+        let isDragging = false;
+        let isSwiping = false;
+        let carouselWidth = 0;
+        let slideWidth = 0;
+        let currentTranslate = 0;
+        let isAnimating = false;
+        
+        // Переменные для свайпа блока города
+        let cityTouchStartX = 0;
+        let cityTouchCurrentX = 0;
+        let cityTouchStartY = 0;
+        let cityIsDragging = false;
+        let cityIsSwiping = false;
+        let citySwiperWidth = 0;
+        let citySlideWidth = 0;
+        let cityCurrentTranslate = 0;
+        let cityIsAnimating = false;
+        
+        function init() {
+            if (cities.length === 0) {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                cities.push({
+                    name: 'Москва',
+                    interval: 7,
+                    lastDate: today.toISOString().split('T')[0]
+                });
+                saveData();
+            }
+            
+            if (isDarkTheme) {
+                document.body.classList.add('dark');
+            }
+            
+            if (cities.length > 0 && currentCityIndex >= cities.length) {
+                currentCityIndex = cities.length - 1;
+            }
+            
+            renderCitySwiper();
+            renderCarousel();
+            renderCityList();
+            updateUI();
+            setupSwipe();
+            setupCitySwipe();
+            startCountdown();
+            
+            window.addEventListener('resize', () => {
+                updateCarouselWidth();
+                updateCitySwiperWidth();
+                snapToIndex(currentCityIndex, false);
+                snapCityToIndex(currentCityIndex, false);
+            });
+            
+            // Восстановление положения при возвращении из фона (PWA)
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    updateAllCountdowns();
+                }
+            });
+        }
+        
+        function saveData() {
+            localStorage.setItem('waterCalendarCities', JSON.stringify(cities));
+        }
+        
+        function startCountdown() {
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+            }
+            updateAllCountdowns();
+            countdownInterval = setInterval(() => {
+                updateAllCountdowns();
+            }, 60000);
+        }
+        
+        function updateAllCountdowns() {
+            const countdowns = document.querySelectorAll('.days-until-water');
+            countdowns.forEach((el, i) => {
+                if (i < cities.length) {
+                    el.textContent = getWaterMessage(cities[i]);
+                }
+            });
+        }
+        
+        function getLastWaterDay(city) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            const lastDate = new Date(city.lastDate + 'T00:00:00');
+            
+            let waterDay = new Date(lastDate);
+            
+            while (waterDay > today) {
+                waterDay.setDate(waterDay.getDate() - city.interval);
+            }
+            
+            while (waterDay <= today) {
+                let nextDay = new Date(waterDay);
+                nextDay.setDate(nextDay.getDate() + city.interval);
+                if (nextDay > today) break;
+                waterDay = nextDay;
+            }
+            
+            return waterDay;
+        }
+        
+        function getNextWaterDay(city) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            const lastWaterDay = getLastWaterDay(city);
+            
+            if (lastWaterDay.getTime() === today.getTime()) {
+                return new Date(today);
+            }
+            
+            let nextDay = new Date(lastWaterDay);
+            nextDay.setDate(nextDay.getDate() + city.interval);
+            
+            return nextDay;
+        }
+        
+        function getDaysUntilWater(city) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            const nextWaterDay = getNextWaterDay(city);
+            
+            const diffTime = nextWaterDay.getTime() - today.getTime();
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            return Math.max(0, diffDays);
+        }
+        
+        function getWaterMessage(city) {
+            const days = getDaysUntilWater(city);
+            
+            if (days === 0) {
+                return '💧 Вода сегодня!';
+            } else if (days === 1) {
+                return '💧 Вода завтра';
+            } else if (days === 2) {
+                return '💧 Вода послезавтра';
+            } else {
+                return `💧 Вода через ${days} дн.`;
+            }
+        }
+        
+        function updateUI() {
+            if (cities.length === 0 || currentCityIndex < 0 || currentCityIndex >= cities.length) return;
+            
+            renderCityList();
+            updateCitySwipeHint();
+            updatePageIndicator();
+        }
+        
+        function isWaterDay(date, city) {
+            const lastDate = new Date(city.lastDate + 'T00:00:00');
+            const checkDate = new Date(date);
+            checkDate.setHours(0, 0, 0, 0);
+            
+            const diffTime = checkDate.getTime() - lastDate.getTime();
+            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+            return diffDays >= 0 && diffDays % city.interval === 0;
+        }
+        
+        // ============ ГОРОД-СВАЙПЕР ============
+        
+        function renderCitySwiper() {
+            const track = document.getElementById('citySwiperTrack');
+            
+            if (cities.length === 0) {
+                track.innerHTML = `<div class="city-swiper-slide">
+                    <div class="city-name">Нет городов</div>
+                    <div class="city-schedule">Добавьте город для отслеживания графика воды</div>
+                </div>`;
+                document.getElementById('citySwipeHint').innerHTML = '';
+                return;
+            }
+            
+            track.innerHTML = cities.map((city) => {
+                const waterMessage = getWaterMessage(city);
+                
+                return `<div class="city-swiper-slide">
+                    <div class="city-name">🏙 ${city.name}</div>
+                    <div class="city-schedule">
+                        Периодичность: каждые ${city.interval} дн.<br>
+                        <span class="days-until-water">${waterMessage}</span>
+                    </div>
+                </div>`;
+            }).join('');
+            
+            requestAnimationFrame(() => {
+                updateCitySwiperWidth();
+                snapCityToIndex(currentCityIndex, false);
+                updateCitySwipeHint();
+            });
+        }
+        
+        function updateCitySwiperWidth() {
+            const wrapper = document.getElementById('citySwiperWrapper');
+            const track = document.getElementById('citySwiperTrack');
+            const slides = track.querySelectorAll('.city-swiper-slide');
+            
+            if (slides.length === 0) return;
+            
+            citySwiperWidth = wrapper.offsetWidth;
+            citySlideWidth = citySwiperWidth;
+            
+            slides.forEach(slide => {
+                slide.style.minWidth = citySwiperWidth + 'px';
+            });
+            
+            track.style.width = (citySwiperWidth * slides.length) + 'px';
+        }
+        
+        function snapCityToIndex(index, animate = true) {
+            if (cities.length === 0 || index < 0 || index >= cities.length) return;
+            
+            currentCityIndex = index;
+            cityCurrentTranslate = -index * citySlideWidth;
+            
+            const track = document.getElementById('citySwiperTrack');
+            
+            if (animate) {
+                cityIsAnimating = true;
+                track.style.transition = 'transform 0.4s cubic-bezier(0.25, 0.1, 0.25, 1)';
+            } else {
+                track.style.transition = 'none';
+            }
+            
+            track.style.transform = `translateX(${cityCurrentTranslate}px)`;
+            
+            if (animate) {
+                setTimeout(() => {
+                    cityIsAnimating = false;
+                    track.style.transition = 'none';
+                }, 400);
+            }
+            
+            updateCitySwipeHint();
+        }
+        
+        function updateCitySwipeHint() {
+            const container = document.getElementById('citySwipeHint');
+            if (cities.length <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+            
+            let html = '';
+            for (let i = 0; i < cities.length; i++) {
+                html += `<div class="city-swipe-dot ${i === currentCityIndex ? 'active' : ''}"></div>`;
+            }
+            container.innerHTML = html;
+        }
+        
+        function setupCitySwipe() {
+            const wrapper = document.getElementById('citySwiperWrapper');
+            
+            wrapper.addEventListener('touchstart', handleCityTouchStart, { passive: true });
+            wrapper.addEventListener('touchmove', handleCityTouchMove, { passive: false });
+            wrapper.addEventListener('touchend', handleCityTouchEnd, { passive: true });
+        }
+        
+        function handleCityTouchStart(e) {
+            if (cityIsAnimating) return;
+            const touch = e.touches[0];
+            cityTouchStartX = touch.clientX;
+            cityTouchCurrentX = cityTouchStartX;
+            cityTouchStartY = touch.clientY;
+            cityIsDragging = true;
+            cityIsSwiping = false;
+            
+            const track = document.getElementById('citySwiperTrack');
+            track.style.transition = 'none';
+        }
+        
+        function handleCityTouchMove(e) {
+            if (!cityIsDragging || cityIsAnimating) return;
+            
+            const touch = e.touches[0];
+            const diffX = touch.clientX - cityTouchStartX;
+            const diffY = touch.clientY - cityTouchStartY;
+            
+            if (!cityIsSwiping && Math.abs(diffX) > 10 && Math.abs(diffX) > Math.abs(diffY)) {
+                cityIsSwiping = true;
+                e.preventDefault();
+            }
+            
+            if (!cityIsSwiping) return;
+            
+            e.preventDefault();
+            
+            cityTouchCurrentX = touch.clientX;
+            const dragOffset = cityTouchCurrentX - cityTouchStartX;
+            
+            let newTranslate = cityCurrentTranslate + dragOffset;
+            const maxLeft = 0;
+            const maxRight = -(cities.length - 1) * citySlideWidth;
+            
+            if (newTranslate > maxLeft) {
+                newTranslate = maxLeft + (newTranslate - maxLeft) * 0.3;
+            } else if (newTranslate < maxRight) {
+                newTranslate = maxRight + (newTranslate - maxRight) * 0.3;
+            }
+            
+            const track = document.getElementById('citySwiperTrack');
+            track.style.transform = `translateX(${newTranslate}px)`;
+        }
+        
+        function handleCityTouchEnd(e) {
+            if (!cityIsDragging) return;
+            
+            const velocity = cityTouchCurrentX - cityTouchStartX;
+            const threshold = 50;
+            
+            let targetIndex = currentCityIndex;
+            
+            if (cityIsSwiping) {
+                if (velocity < -threshold && currentCityIndex < cities.length - 1) {
+                    targetIndex = currentCityIndex + 1;
+                } else if (velocity > threshold && currentCityIndex > 0) {
+                    targetIndex = currentCityIndex - 1;
+                } else {
+                    const diff = cityTouchCurrentX - cityTouchStartX;
+                    const progress = Math.abs(diff) / citySlideWidth;
+                    if (progress > 0.3) {
+                        if (diff < 0 && currentCityIndex < cities.length - 1) {
+                            targetIndex = currentCityIndex + 1;
+                        } else if (diff > 0 && currentCityIndex > 0) {
+                            targetIndex = currentCityIndex - 1;
+                        }
+                    }
+                }
+            }
+            
+            cityIsDragging = false;
+            cityIsSwiping = false;
+            
+            if (targetIndex !== currentCityIndex) {
+                snapCityToIndex(targetIndex, true);
+                snapToIndex(targetIndex, true);
+            } else {
+                snapCityToIndex(currentCityIndex, true);
+            }
+        }
+        
+        // ============ КАЛЕНДАРЬ-КАРУСЕЛЬ ============
+        
+        function generateCalendarHTML(city, index) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            let html = `<div class="calendar-container" data-index="${index}">`;
+            
+            for (let monthOffset = 0; monthOffset < 6; monthOffset++) {
+                const currentMonth = new Date(today.getFullYear(), today.getMonth() + monthOffset, 1);
+                const monthName = currentMonth.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+                
+                html += `<div class="month-header">${monthName.charAt(0).toUpperCase() + monthName.slice(1)}</div>`;
+                
+                html += `
+                    <div class="weekdays">
+                        <div class="weekday">Пн</div>
+                        <div class="weekday">Вт</div>
+                        <div class="weekday">Ср</div>
+                        <div class="weekday">Чт</div>
+                        <div class="weekday">Пт</div>
+                        <div class="weekday">Сб</div>
+                        <div class="weekday">Вс</div>
+                    </div>
+                `;
+                
+                html += '<div class="calendar-grid">';
+                
+                const firstDay = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
+                let startDay = firstDay.getDay();
+                startDay = startDay === 0 ? 6 : startDay - 1;
+                
+                const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate();
+                
+                for (let i = 0; i < startDay; i++) {
+                    html += '<div class="day-cell empty"></div>';
+                }
+                
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const currentDate = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+                    currentDate.setHours(0, 0, 0, 0);
+                    const hasWater = isWaterDay(currentDate, city);
+                    const isToday = currentDate.getTime() === today.getTime();
+                    
+                    html += `
+                        <div class="day-cell ${hasWater ? 'water' : 'no-water'} ${isToday ? 'today' : ''}"
+                             title="${currentDate.toLocaleDateString('ru-RU')} - ${hasWater ? '💧 Вода есть' : 'Воды нет'}">
+                            <div class="day-number">${day}</div>
+                            <div class="water-icon">${hasWater ? '💧' : ''}</div>
+                        </div>
+                    `;
+                }
+                
+                const totalCells = startDay + daysInMonth;
+                const remainingCells = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+                for (let i = 0; i < remainingCells; i++) {
+                    html += '<div class="day-cell empty"></div>';
+                }
+                
+                html += '</div>';
+            }
+            
+            html += '</div>';
+            return html;
+        }
+        
+        function renderCarousel() {
+            const track = document.getElementById('carouselTrack');
+            
+            if (cities.length === 0) {
+                track.innerHTML = `<div class="carousel-slide">
+                    <div style="text-align:center;padding:50px 20px;background:white;border-radius:16px;color:#999;">
+                        <div style="font-size:48px;margin-bottom:20px;">🏙</div>
+                        <div style="font-size:18px;font-weight:600;margin-bottom:10px;">Нет добавленных городов</div>
+                        <div style="font-size:14px;">Нажмите ☰ в левом верхнем углу, чтобы добавить город</div>
+                    </div>
+                </div>`;
+                return;
+            }
+            
+            track.innerHTML = cities.map((city, index) => 
+                `<div class="carousel-slide" data-index="${index}">${generateCalendarHTML(city, index)}</div>`
+            ).join('');
+            
+            requestAnimationFrame(() => {
+                updateCarouselWidth();
+                snapToIndex(currentCityIndex, false);
+                updatePageIndicator();
+            });
+        }
+        
+        function updateCarouselWidth() {
+            const wrapper = document.getElementById('carouselWrapper');
+            const track = document.getElementById('carouselTrack');
+            const slides = track.querySelectorAll('.carousel-slide');
+            
+            if (slides.length === 0) return;
+            
+            carouselWidth = wrapper.offsetWidth;
+            slideWidth = carouselWidth;
+            
+            slides.forEach(slide => {
+                slide.style.minWidth = carouselWidth + 'px';
+            });
+            
+            track.style.width = (carouselWidth * slides.length) + 'px';
+        }
+        
+        function snapToIndex(index, animate = true) {
+            if (cities.length === 0 || index < 0 || index >= cities.length) return;
+            
+            currentCityIndex = index;
+            currentTranslate = -index * slideWidth;
+            
+            const track = document.getElementById('carouselTrack');
+            
+            if (animate) {
+                isAnimating = true;
+                track.style.transition = 'transform 0.4s cubic-bezier(0.25, 0.1, 0.25, 1)';
+            } else {
+                track.style.transition = 'none';
+            }
+            
+            track.style.transform = `translateX(${currentTranslate}px)`;
+            
+            if (animate) {
+                setTimeout(() => {
+                    isAnimating = false;
+                    track.style.transition = 'none';
+                }, 400);
+            }
+            
+            updateUI();
+        }
+        
+        function updatePageIndicator() {
+            const container = document.getElementById('pageIndicator');
+            if (cities.length <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+            
+            container.innerHTML = cities.map((_, i) =>
+                `<div class="page-dot ${i === currentCityIndex ? 'active' : ''}" onclick="goToCity(${i})"></div>`
+            ).join('');
+        }
+        
+        function goToCity(index) {
+            if (index === currentCityIndex || index < 0 || index >= cities.length) return;
+            snapCityToIndex(index, true);
+            snapToIndex(index, true);
+        }
+        
+        function setupSwipe() {
+            const track = document.getElementById('carouselTrack');
+            
+            track.addEventListener('touchstart', handleTouchStart, { passive: true });
+            track.addEventListener('touchmove', handleTouchMove, { passive: false });
+            track.addEventListener('touchend', handleTouchEnd, { passive: true });
+        }
+        
+        function handleTouchStart(e) {
+            if (isAnimating) return;
+            const touch = e.touches[0];
+            touchStartX = touch.clientX;
+            touchCurrentX = touchStartX;
+            touchStartY = touch.clientY;
+            isDragging = true;
+            isSwiping = false;
+            
+            const track = document.getElementById('carouselTrack');
+            track.style.transition = 'none';
+        }
+        
+        function handleTouchMove(e) {
+            if (!isDragging || isAnimating) return;
+            
+            const touch = e.touches[0];
+            const diffX = touch.clientX - touchStartX;
+            const diffY = touch.clientY - touchStartY;
+            
+            if (!isSwiping && Math.abs(diffX) > 10 && Math.abs(diffX) > Math.abs(diffY)) {
+                isSwiping = true;
+                e.preventDefault();
+            }
+            
+            if (!isSwiping) return;
+            
+            e.preventDefault();
+            
+            touchCurrentX = touch.clientX;
+            const dragOffset = touchCurrentX - touchStartX;
+            
+            let newTranslate = currentTranslate + dragOffset;
+            const maxLeft = 0;
+            const maxRight = -(cities.length - 1) * slideWidth;
+            
+            if (newTranslate > maxLeft) {
+                newTranslate = maxLeft + (newTranslate - maxLeft) * 0.3;
+            } else if (newTranslate < maxRight) {
+                newTranslate = maxRight + (newTranslate - maxRight) * 0.3;
+            }
+            
+            const track = document.getElementById('carouselTrack');
+            track.style.transform = `translateX(${newTranslate}px)`;
+        }
+        
+        function handleTouchEnd(e) {
+            if (!isDragging) return;
+            
+            const velocity = touchCurrentX - touchStartX;
+            const threshold = 50;
+            
+            let targetIndex = currentCityIndex;
+            
+            if (isSwiping) {
+                if (velocity < -threshold && currentCityIndex < cities.length - 1) {
+                    targetIndex = currentCityIndex + 1;
+                } else if (velocity > threshold && currentCityIndex > 0) {
+                    targetIndex = currentCityIndex - 1;
+                } else {
+                    const diff = touchCurrentX - touchStartX;
+                    const progress = Math.abs(diff) / slideWidth;
+                    if (progress > 0.3) {
+                        if (diff < 0 && currentCityIndex < cities.length - 1) {
+                            targetIndex = currentCityIndex + 1;
+                        } else if (diff > 0 && currentCityIndex > 0) {
+                            targetIndex = currentCityIndex - 1;
+                        }
+                    }
+                }
+            }
+            
+            isDragging = false;
+            isSwiping = false;
+            
+            snapCityToIndex(targetIndex, true);
+            snapToIndex(targetIndex, true);
+        }
+        
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('show');
+        }
+        
+        function renderCityList() {
+            const listContainer = document.getElementById('cityList');
+            listContainer.innerHTML = cities.map((city, index) => `
+                <div class="city-list-item ${index === currentCityIndex ? 'active' : ''}" 
+                     onclick="selectCityFromList(${index})">
+                    <div>
+                        <div class="city-list-name">🏙 ${city.name}</div>
+                        <div class="city-list-schedule">Каждые ${city.interval} дн.</div>
+                    </div>
+                    ${index === currentCityIndex ? '✓' : ''}
+                </div>
+            `).join('');
+        }
+        
+        function selectCityFromList(index) {
+            if (index === currentCityIndex) {
+                toggleSidebar();
+                return;
+            }
+            
+            snapCityToIndex(index, true);
+            snapToIndex(index, true);
+            toggleSidebar();
+        }
+        
+        function showToast(message) {
+            const oldToasts = document.querySelectorAll('.toast');
+            oldToasts.forEach(t => t.remove());
+            
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+        
+        function showAddModal() {
+            editingIndex = -1;
+            document.getElementById('modalTitle').textContent = 'Добавить город';
+            document.getElementById('saveButton').textContent = 'Добавить';
+            document.getElementById('saveButton').className = 'btn btn-primary';
+            document.getElementById('cityNameInput').value = '';
+            document.getElementById('intervalInput').value = '';
+            document.getElementById('lastDateInput').value = new Date().toISOString().split('T')[0];
+            
+            document.getElementById('deleteInEditButton').style.display = 'none';
+            
+            document.getElementById('addModal').classList.add('show');
+            
+            if (document.getElementById('sidebar').classList.contains('open')) {
+                toggleSidebar();
+            }
+            
+            setTimeout(() => {
+                document.getElementById('cityNameInput').focus();
+            }, 350);
+        }
+        
+        function editCurrentCity() {
+            if (cities.length === 0 || currentCityIndex < 0 || currentCityIndex >= cities.length) {
+                showToast('Сначала выберите город');
+                return;
+            }
+            
+            editingIndex = currentCityIndex;
+            const city = cities[currentCityIndex];
+            
+            document.getElementById('modalTitle').textContent = 'Редактировать город';
+            document.getElementById('saveButton').textContent = 'Сохранить';
+            document.getElementById('saveButton').className = 'btn btn-primary';
+            document.getElementById('cityNameInput').value = city.name;
+            document.getElementById('intervalInput').value = city.interval;
+            document.getElementById('lastDateInput').value = city.lastDate;
+            
+            document.getElementById('deleteInEditButton').style.display = 'block';
+            
+            document.getElementById('addModal').classList.add('show');
+            
+            if (document.getElementById('sidebar').classList.contains('open')) {
+                toggleSidebar();
+            }
+        }
+        
+        function closeModal() {
+            document.getElementById('addModal').classList.remove('show');
+        }
+        
+        function deleteFromEdit() {
+            if (editingIndex < 0) return;
+            
+            cityToDelete = editingIndex;
+            document.getElementById('deleteCityName').textContent = cities[editingIndex].name;
+            
+            closeModal();
+            document.getElementById('deleteModal').classList.add('show');
+        }
+        
+        function saveCity() {
+            const name = document.getElementById('cityNameInput').value.trim();
+            const interval = parseInt(document.getElementById('intervalInput').value);
+            const lastDate = document.getElementById('lastDateInput').value;
+            
+            if (!name || !interval || !lastDate) {
+                showToast('Пожалуйста, заполните все поля');
+                return;
+            }
+            
+            if (interval < 1 || interval > 365) {
+                showToast('Интервал должен быть от 1 до 365 дней');
+                return;
+            }
+            
+            const cityData = { name, interval, lastDate };
+            
+            if (editingIndex >= 0) {
+                cities[editingIndex] = cityData;
+                showToast('✅ Город обновлен');
+            } else {
+                cities.push(cityData);
+                currentCityIndex = cities.length - 1;
+                showToast('✅ Город добавлен');
+            }
+            
+            saveData();
+            renderCitySwiper();
+            renderCarousel();
+            renderCityList();
+            updateUI();
+            startCountdown();
+            closeModal();
+        }
+        
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').classList.remove('show');
+            cityToDelete = -1;
+        }
+        
+        function confirmDelete() {
+            if (cityToDelete < 0 || cityToDelete >= cities.length) return;
+            
+            const deletedCityName = cities[cityToDelete].name;
+            cities.splice(cityToDelete, 1);
+            
+            if (currentCityIndex === cityToDelete) {
+                if (cities.length > 0) {
+                    currentCityIndex = Math.min(cityToDelete, cities.length - 1);
+                } else {
+                    currentCityIndex = 0;
+                }
+            } else if (currentCityIndex > cityToDelete) {
+                currentCityIndex--;
+            }
+            
+            saveData();
+            renderCitySwiper();
+            renderCarousel();
+            renderCityList();
+            updateUI();
+            startCountdown();
+            
+            closeDeleteModal();
+            showToast(`🗑 Город "${deletedCityName}" удален`);
+        }
+        
+        function toggleTheme() {
+            isDarkTheme = !isDarkTheme;
+            localStorage.setItem('darkTheme', isDarkTheme);
+            
+            if (isDarkTheme) {
+                document.body.classList.add('dark');
+                document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1c1c1e');
+                document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', 'black');
+                showToast('🌙 Тёмная тема');
+            } else {
+                document.body.classList.remove('dark');
+                document.querySelector('meta[name="theme-color"]').setAttribute('content', '#4A90E2');
+                document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', 'black-translucent');
+                showToast('☀ Светлая тема');
+            }
+        }
+        
+        init();
+    </script>
+</body>
+</html>
